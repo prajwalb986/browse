@@ -13,24 +13,23 @@
   </style>
 </head>
 <body class="bg-stone-100 text-stone-900 min-h-screen flex items-center justify-center p-4">
-  <div class="w-full max-w-xl bg-white border border-stone-200 rounded-3xl shadow-lg p-6 sm:p-8 space-y-6">
+  <div class="w-full max-w-md bg-white border border-stone-200 rounded-3xl shadow-lg p-6 sm:p-8 space-y-6">
     <!-- Header -->
-    <div class="flex items-start justify-between gap-4 border-b border-stone-200 pb-5">
+    <div class="flex items-center justify-between gap-3">
       <div>
-        <p class="text-[11px] uppercase tracking-[0.2em] text-stone-400 font-medium">prajwalb986 / browse</p>
-        <h1 class="text-2xl font-semibold text-stone-900 mt-1">Redirect Toggle Switch</h1>
-        <p class="text-xs text-stone-500 mt-1">Manage <code class="bg-stone-100 px-1.5 py-0.5 rounded">config/redirect-config.js</code> for <code class="bg-stone-100 px-1.5 py-0.5 rounded">https://prajwalb986.github.io/browse/</code></p>
+        <h1 class="text-xl font-semibold text-stone-900">Redirect Control</h1>
+        <p class="text-xs text-stone-500 mt-0.5">Turn redirect ON or OFF with your link</p>
       </div>
-      <span id="live-status-pill" class="px-3 py-1 rounded-full text-xs font-semibold bg-stone-200 text-stone-700 shrink-0">
-        Loading...
+      <span id="live-status-pill" class="px-3 py-1 rounded-full text-xs font-semibold bg-stone-200 text-stone-700">
+        OFF
       </span>
     </div>
 
-    <!-- Big Toggle Switch -->
+    <!-- ON / OFF Toggle -->
     <div class="bg-stone-50 border border-stone-200 rounded-2xl p-4 flex items-center justify-between gap-4">
       <div>
-        <p id="toggle-label" class="text-sm font-semibold text-stone-900">Instant Redirect is OFF</p>
-        <p id="toggle-subtext" class="text-xs text-stone-500 mt-0.5">Visitors see the ATELIER storefront normally.</p>
+        <p id="toggle-label" class="text-sm font-semibold text-stone-900">Redirect OFF</p>
+        <p id="toggle-subtext" class="text-xs text-stone-500 mt-0.5">Normal browsing active</p>
       </div>
       <button
         id="redirect-switch"
@@ -47,10 +46,10 @@
       </button>
     </div>
 
-    <!-- Destination URL Input -->
+    <!-- Redirect Link -->
     <div>
       <label for="destination-url-input" class="block text-xs uppercase tracking-wider font-semibold text-stone-600 mb-2">
-        Destination Redirect URL
+        Redirect Link
       </label>
       <input
         id="destination-url-input"
@@ -60,81 +59,15 @@
         class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-sm text-stone-900 focus:outline-none focus:border-stone-900 focus:bg-white transition"
       />
     </div>
-
-    <!-- Generated config/redirect-config.js Code Block -->
-    <div>
-      <div class="flex items-center justify-between mb-2">
-        <label for="config-output" class="text-xs uppercase tracking-wider font-semibold text-stone-600">
-          Generated <code class="lowercase">config/redirect-config.js</code>
-        </label>
-        <button
-          type="button"
-          onclick="copyConfigCode()"
-          class="text-xs font-medium text-stone-800 underline underline-offset-4 hover:text-black"
-        >
-          Copy Code
-        </button>
-      </div>
-      <textarea
-        id="config-output"
-        rows="6"
-        readonly
-        class="w-full font-mono text-xs bg-stone-900 text-stone-100 rounded-2xl p-4 focus:outline-none"
-      ></textarea>
-    </div>
-
-    <!-- Optional Direct GitHub Commit Section -->
-    <details class="bg-stone-50 border border-stone-200 rounded-2xl p-4">
-      <summary class="text-xs font-semibold uppercase tracking-wider text-stone-700 cursor-pointer select-none">
-        Optional: Push Directly to GitHub via Token
-      </summary>
-      <div class="mt-4 space-y-3">
-        <p class="text-xs text-stone-500 leading-relaxed">
-          Enter a fine-grained GitHub Personal Access Token with <strong>Contents: Read and write</strong> permission on <code class="bg-stone-200/70 px-1 rounded">prajwalb986/browse</code> to update <code class="bg-stone-200/70 px-1 rounded">config/redirect-config.js</code> in one click without opening GitHub manually. (Stored only in memory for this session.)
-        </p>
-        <input
-          id="gh-token-input"
-          type="password"
-          placeholder="github_pat_..."
-          class="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-xs text-stone-900 focus:outline-none focus:border-stone-900"
-        />
-        <button
-          type="button"
-          onclick="pushConfigToGitHub()"
-          class="w-full py-2.5 px-4 rounded-xl bg-stone-900 text-stone-50 text-xs font-semibold uppercase tracking-wider hover:bg-stone-800 transition"
-        >
-          Save &amp; Push to config/redirect-config.js
-        </button>
-        <p id="gh-push-status" class="text-xs text-stone-600 min-h-[1rem]"></p>
-      </div>
-    </details>
-
-    <!-- Quick Links -->
-    <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-stone-200 text-xs">
-      <a href="../index.html" class="underline underline-offset-4 text-stone-700 hover:text-stone-950">
-        Open Storefront (./index.html)
-      </a>
-      <button
-        type="button"
-        onclick="loadCurrentRemoteConfig()"
-        class="underline underline-offset-4 text-stone-500 hover:text-stone-900"
-      >
-        Reload Current Config
-      </button>
-    </div>
-
-    <!-- Status Toast -->
-    <div id="status-banner" class="hidden rounded-xl px-4 py-3 text-xs font-medium"></div>
   </div>
 
   <script>
-    // State for the toggle switch and destination URL
+    // State for ON/OFF toggle and redirect link
     let toggleState = {
       enabled: false,
       url: "https://your-destination-link.example/"
     };
 
-    // Load current config/redirect-config.js on page load
     document.addEventListener("DOMContentLoaded", () => {
       loadCurrentRemoteConfig();
     });
@@ -145,59 +78,35 @@
         `https://raw.githubusercontent.com/prajwalb986/browse/main/config/redirect-config.js?v=${Date.now()}`
       ];
 
-      let loadedText = null;
       for (const endpoint of candidateUrls) {
         try {
           const res = await fetch(endpoint, { cache: "no-store" });
           if (res.ok) {
-            loadedText = await res.text();
+            const loadedText = await res.text();
+            const enabledMatch = loadedText.match(/enabled\s*:\s*(true|false)/i);
+            const urlMatch = loadedText.match(/url\s*:\s*["'`]([^"'`]*)["'`]/i);
+
+            toggleState.enabled = enabledMatch ? enabledMatch[1].toLowerCase() === "true" : false;
+            toggleState.url = urlMatch ? urlMatch[1] : toggleState.url;
             break;
           }
         } catch (e) {
-          // Try next fallback source
+          // Use defaults if file isn't published yet
         }
       }
 
-      if (loadedText) {
-        const enabledMatch = loadedText.match(/enabled\s*:\s*(true|false)/i);
-        const urlMatch = loadedText.match(/url\s*:\s*["'`]([^"'`]*)["'`]/i);
-
-        toggleState.enabled = enabledMatch ? enabledMatch[1].toLowerCase() === "true" : false;
-        toggleState.url = urlMatch ? urlMatch[1] : "https://your-destination-link.example/";
-
-        document.getElementById("destination-url-input").value = toggleState.url;
-        renderToggleUI();
-        showBanner("Loaded current config/redirect-config.js", "info");
-      } else {
-        document.getElementById("destination-url-input").value = toggleState.url;
-        renderToggleUI();
-        showBanner("config/redirect-config.js not found yet on GitHub Pages — copy the code below or push via GitHub Token to create it.", "warn");
-      }
+      document.getElementById("destination-url-input").value = toggleState.url;
+      renderToggleUI();
     }
 
     function toggleEnabledState() {
       toggleState.enabled = !toggleState.enabled;
-      syncConfigFromInputs();
-    }
-
-    function syncConfigFromInputs() {
-      const urlInput = document.getElementById("destination-url-input").value.trim();
-      toggleState.url = urlInput;
       renderToggleUI();
     }
 
-    function buildConfigFileText() {
-      const safeUrl = toggleState.url.replace(/"/g, '\\"');
-      return [
-        "// Managed by /browse/toggle.html",
-        "// Live URL: https://prajwalb986.github.io/browse/config/redirect-config.js",
-        "",
-        "window.REMOTE_REDIRECT_CONFIG = {",
-        `  enabled: ${toggleState.enabled ? "true" : "false"},`,
-        `  url: "${safeUrl}"`,
-        "};",
-        ""
-      ].join("\n");
+    function syncConfigFromInputs() {
+      toggleState.url = document.getElementById("destination-url-input").value.trim();
+      renderToggleUI();
     }
 
     function renderToggleUI() {
@@ -207,7 +116,6 @@
       const label = document.getElementById("toggle-label");
       const subtext = document.getElementById("toggle-subtext");
       const pill = document.getElementById("live-status-pill");
-      const output = document.getElementById("config-output");
 
       switchBtn.setAttribute("aria-checked", String(isOn));
       switchBtn.classList.toggle("bg-emerald-600", isOn);
@@ -215,95 +123,15 @@
       knob.classList.toggle("translate-x-6", isOn);
       knob.classList.toggle("translate-x-0", !isOn);
 
-      label.textContent = isOn ? "Instant Redirect is ON (true)" : "Instant Redirect is OFF (false)";
+      label.textContent = isOn ? "Redirect ON" : "Redirect OFF";
       subtext.textContent = isOn
-        ? `Visitors hitting /browse/ will immediately redirect to: ${toggleState.url || "(no URL set)"}`
-        : "Visitors hitting /browse/ will view the ATELIER storefront normally.";
+        ? (toggleState.url || "Enter redirect link")
+        : "Normal browsing active";
 
-      pill.textContent = isOn ? "ENABLED: TRUE" : "ENABLED: FALSE";
+      pill.textContent = isOn ? "ON" : "OFF";
       pill.className = isOn
-        ? "px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 shrink-0"
-        : "px-3 py-1 rounded-full text-xs font-semibold bg-stone-200 text-stone-700 shrink-0";
-
-      output.value = buildConfigFileText();
-    }
-
-    function copyConfigCode() {
-      const textarea = document.getElementById("config-output");
-      textarea.select();
-      document.execCommand("copy");
-      showBanner("Copied config/redirect-config.js code to clipboard!", "success");
-    }
-
-    async function pushConfigToGitHub() {
-      const token = document.getElementById("gh-token-input").value.trim();
-      const statusEl = document.getElementById("gh-push-status");
-      if (!token) {
-        statusEl.textContent = "Please enter a GitHub token first.";
-        return;
-      }
-
-      const owner = "prajwalb986";
-      const repo = "browse";
-      const path = "config/redirect-config.js";
-      const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
-
-      statusEl.textContent = "Updating config/redirect-config.js on GitHub...";
-
-      try {
-        // Check if file already exists to get its current SHA
-        let sha = undefined;
-        const getRes = await fetch(apiUrl, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: "application/vnd.github+json"
-          }
-        });
-        if (getRes.ok) {
-          const existing = await getRes.json();
-          sha = existing.sha;
-        }
-
-        const contentBase64 = btoa(unescape(encodeURIComponent(buildConfigFileText())));
-        const putRes = await fetch(apiUrl, {
-          method: "PUT",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: "application/vnd.github+json",
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            message: `Set redirect enabled=${toggleState.enabled} via toggle.html`,
-            content: contentBase64,
-            ...(sha ? { sha } : {})
-          })
-        });
-
-        if (!putRes.ok) {
-          const errData = await putRes.json().catch(() => ({}));
-          throw new Error(errData.message || `GitHub API error ${putRes.status}`);
-        }
-
-        statusEl.textContent = `Updated! enabled=${toggleState.enabled} pushed to ${path}. GitHub Pages will reflect it shortly.`;
-        showBanner("Successfully pushed changes to GitHub!", "success");
-      } catch (err) {
-        statusEl.textContent = `Failed: ${err.message}`;
-        showBanner(`Push failed: ${err.message}`, "warn");
-      }
-    }
-
-    function showBanner(message, type) {
-      const banner = document.getElementById("status-banner");
-      banner.textContent = message;
-      banner.classList.remove("hidden", "bg-emerald-50", "text-emerald-800", "bg-amber-50", "text-amber-800", "bg-stone-100", "text-stone-700");
-
-      if (type === "success") {
-        banner.classList.add("bg-emerald-50", "text-emerald-800");
-      } else if (type === "warn") {
-        banner.classList.add("bg-amber-50", "text-amber-800");
-      } else {
-        banner.classList.add("bg-stone-100", "text-stone-700");
-      }
+        ? "px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800"
+        : "px-3 py-1 rounded-full text-xs font-semibold bg-stone-200 text-stone-700";
     }
   </script>
 </body>
