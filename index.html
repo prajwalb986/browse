@@ -7,24 +7,40 @@
   <meta name="description" content="Architectural tailoring and tactile essentials crafted from traceable European virgin wool, organic cotton, and raw silk. 30-day hassle-free returns." />
 
   <!-- =====================================================================
-       SINGLE REDIRECT CONTROL (Set enabled = true ONLY when ready to redirect)
+       REMOTE REDIRECT CONTROL (Checks local toggle state + /config/redirect-config.js)
        ===================================================================== -->
   <script>
-    const REDIRECT_SETTINGS = {
-      enabled: false, // Keep false while editing/previewing; set to true to redirect immediately
-      url: "https://click.profitsaathi.in/eBZBj"
-    };
-
-    if (REDIRECT_SETTINGS.enabled && REDIRECT_SETTINGS.url) {
+    // Apply redirect immediately when enabled and a target URL is configured
+    function applyRemoteRedirect(cfg) {
+      if (!cfg || !cfg.enabled || !cfg.url) return;
       try {
-        const dest = new URL(REDIRECT_SETTINGS.url);
+        const dest = new URL(cfg.url);
         new URLSearchParams(window.location.search).forEach((val, key) => {
           dest.searchParams.set(key, val);
         });
         window.location.replace(dest.toString());
       } catch (e) {
-        window.location.replace(REDIRECT_SETTINGS.url);
+        window.location.replace(cfg.url);
       }
+    }
+
+    try {
+      const localSaved = JSON.parse(localStorage.getItem("atelier_redirect_toggle_v1") || "null");
+      if (localSaved && localSaved.enabled && localSaved.url) {
+        applyRemoteRedirect(localSaved);
+      }
+    } catch (e) {
+      // Ignore storage read errors
+    }
+
+    if (window.REMOTE_REDIRECT_CONFIG) {
+      applyRemoteRedirect(window.REMOTE_REDIRECT_CONFIG);
+    } else {
+      const cfgScript = document.createElement('script');
+      cfgScript.src = `./config/redirect-config.js?v=${Date.now()}`;
+      cfgScript.async = false;
+      cfgScript.onload = () => applyRemoteRedirect(window.REMOTE_REDIRECT_CONFIG);
+      document.head.appendChild(cfgScript);
     }
   </script>
 
