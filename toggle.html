@@ -140,14 +140,27 @@
     });
 
     async function loadCurrentRemoteConfig() {
-      try {
-        // Fetches relative to /browse/toggle.html -> /browse/config/redirect-config.js
-        const res = await fetch(`../config/redirect-config.js?v=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
+      const candidateUrls = [
+        `../config/redirect-config.js?v=${Date.now()}`,
+        `https://raw.githubusercontent.com/prajwalb986/browse/main/config/redirect-config.js?v=${Date.now()}`
+      ];
 
-        const enabledMatch = text.match(/enabled\s*:\s*(true|false)/i);
-        const urlMatch = text.match(/url\s*:\s*["'`]([^"'`]*)["'`]/i);
+      let loadedText = null;
+      for (const endpoint of candidateUrls) {
+        try {
+          const res = await fetch(endpoint, { cache: "no-store" });
+          if (res.ok) {
+            loadedText = await res.text();
+            break;
+          }
+        } catch (e) {
+          // Try next fallback source
+        }
+      }
+
+      if (loadedText) {
+        const enabledMatch = loadedText.match(/enabled\s*:\s*(true|false)/i);
+        const urlMatch = loadedText.match(/url\s*:\s*["'`]([^"'`]*)["'`]/i);
 
         toggleState.enabled = enabledMatch ? enabledMatch[1].toLowerCase() === "true" : false;
         toggleState.url = urlMatch ? urlMatch[1] : "https://your-destination-link.example/";
@@ -155,10 +168,10 @@
         document.getElementById("destination-url-input").value = toggleState.url;
         renderToggleUI();
         showBanner("Loaded current config/redirect-config.js", "info");
-      } catch (err) {
+      } else {
         document.getElementById("destination-url-input").value = toggleState.url;
         renderToggleUI();
-        showBanner("Could not fetch existing config file yet — using default values below.", "warn");
+        showBanner("config/redirect-config.js not found yet on GitHub Pages — copy the code below or push via GitHub Token to create it.", "warn");
       }
     }
 
