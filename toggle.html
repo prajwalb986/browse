@@ -36,8 +36,7 @@
         type="button"
         role="switch"
         aria-checked="false"
-        onclick="toggleEnabledState()"
-        class="relative inline-flex h-8 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-stone-300 transition-colors duration-200 ease-in-out focus:outline-none"
+        class="relative inline-flex h-8 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-stone-300 transition-colors duration-200 ease-in-out focus:outline-none touch-manipulation"
       >
         <span
           id="switch-knob"
@@ -54,7 +53,6 @@
       <input
         id="destination-url-input"
         type="url"
-        oninput="syncConfigFromInputs()"
         placeholder="https://your-destination-link.example/"
         class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-sm text-stone-900 focus:outline-none focus:border-stone-900 focus:bg-white transition"
       />
@@ -63,17 +61,36 @@
 
   <script>
     // State for ON/OFF toggle and redirect link
-    let toggleState = {
+    const toggleState = {
       enabled: false,
       url: "https://your-destination-link.example/"
     };
 
     document.addEventListener("DOMContentLoaded", () => {
+      // Attach toggle and input listeners safely after DOM is ready
+      const switchBtn = document.getElementById("redirect-switch");
+      const urlInput = document.getElementById("destination-url-input");
+
+      if (switchBtn) {
+        switchBtn.addEventListener("click", () => {
+          toggleEnabledState();
+        });
+      }
+
+      if (urlInput) {
+        urlInput.value = toggleState.url;
+        urlInput.addEventListener("input", () => {
+          syncConfigFromInputs();
+        });
+      }
+
+      renderToggleUI();
       loadCurrentRemoteConfig();
     });
 
     async function loadCurrentRemoteConfig() {
       const candidateUrls = [
+        `./config/redirect-config.js?v=${Date.now()}`,
         `../config/redirect-config.js?v=${Date.now()}`,
         `https://raw.githubusercontent.com/prajwalb986/browse/main/config/redirect-config.js?v=${Date.now()}`
       ];
@@ -87,15 +104,20 @@
             const urlMatch = loadedText.match(/url\s*:\s*["'`]([^"'`]*)["'`]/i);
 
             toggleState.enabled = enabledMatch ? enabledMatch[1].toLowerCase() === "true" : false;
-            toggleState.url = urlMatch ? urlMatch[1] : toggleState.url;
+            if (urlMatch && urlMatch[1]) {
+              toggleState.url = urlMatch[1];
+            }
             break;
           }
         } catch (e) {
-          // Use defaults if file isn't published yet
+          // Ignore fetch errors when running locally or before config file exists
         }
       }
 
-      document.getElementById("destination-url-input").value = toggleState.url;
+      const urlInput = document.getElementById("destination-url-input");
+      if (urlInput && document.activeElement !== urlInput) {
+        urlInput.value = toggleState.url;
+      }
       renderToggleUI();
     }
 
@@ -105,23 +127,27 @@
     }
 
     function syncConfigFromInputs() {
-      toggleState.url = document.getElementById("destination-url-input").value.trim();
+      const urlInput = document.getElementById("destination-url-input");
+      if (!urlInput) return;
+      toggleState.url = urlInput.value.trim();
       renderToggleUI();
     }
 
     function renderToggleUI() {
-      const isOn = toggleState.enabled;
+      const isOn = Boolean(toggleState.enabled);
       const switchBtn = document.getElementById("redirect-switch");
       const knob = document.getElementById("switch-knob");
       const label = document.getElementById("toggle-label");
       const subtext = document.getElementById("toggle-subtext");
       const pill = document.getElementById("live-status-pill");
 
+      if (!switchBtn || !knob || !label || !subtext || !pill) return;
+
       switchBtn.setAttribute("aria-checked", String(isOn));
-      switchBtn.classList.toggle("bg-emerald-600", isOn);
-      switchBtn.classList.toggle("bg-stone-300", !isOn);
-      knob.classList.toggle("translate-x-6", isOn);
-      knob.classList.toggle("translate-x-0", !isOn);
+
+      // Use explicit inline styles alongside classes so Tailwind dynamic states always render
+      switchBtn.style.backgroundColor = isOn ? "#059669" : "#d6d3d1";
+      knob.style.transform = isOn ? "translateX(24px)" : "translateX(0px)";
 
       label.textContent = isOn ? "Redirect ON" : "Redirect OFF";
       subtext.textContent = isOn
@@ -129,9 +155,8 @@
         : "Normal browsing active";
 
       pill.textContent = isOn ? "ON" : "OFF";
-      pill.className = isOn
-        ? "px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800"
-        : "px-3 py-1 rounded-full text-xs font-semibold bg-stone-200 text-stone-700";
+      pill.style.backgroundColor = isOn ? "#d1fae5" : "#e7e5e4";
+      pill.style.color = isOn ? "#065f46" : "#44403c";
     }
   </script>
 </body>
