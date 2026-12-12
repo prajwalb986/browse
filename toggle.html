@@ -57,19 +57,78 @@
         class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-sm text-stone-900 focus:outline-none focus:border-stone-900 focus:bg-white transition"
       />
     </div>
+
+    <!-- Optional Direct Update for Live Storefront (config/redirect-config.js) -->
+    <details class="bg-stone-50 border border-stone-200 rounded-2xl p-4 text-xs">
+      <summary class="font-semibold text-stone-800 cursor-pointer select-none">
+        Update live site (config/redirect-config.js)
+      </summary>
+      <div class="mt-3 space-y-2.5">
+        <p class="text-[11px] text-stone-500 leading-relaxed">
+          Saves locally on refresh automatically. Add a GitHub token with repo Contents write access to update <code class="text-stone-700">config/redirect-config.js</code> for all visitors.
+        </p>
+        <input
+          id="gh-token-input"
+          type="password"
+          placeholder="github_pat_... (optional)"
+          class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-xs text-stone-900 focus:outline-none focus:border-stone-900"
+        />
+        <button
+          id="save-live-btn"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-xl bg-stone-900 text-white font-semibold hover:bg-stone-800 transition"
+        >
+          Save &amp; Update Live Site
+        </button>
+        <p id="save-status-msg" class="text-[11px] text-stone-500 min-h-[16px]"></p>
+      </div>
+    </details>
   </div>
 
   <script>
+    const STORAGE_KEY = "atelier_redirect_toggle_v1";
+    const REPO_OWNER = "prajwalb986";
+    const REPO_NAME = "browse";
+    const CONFIG_PATH = "config/redirect-config.js";
+
     // State for ON/OFF toggle and redirect link
     const toggleState = {
       enabled: false,
       url: "https://your-destination-link.example/"
     };
 
+    function loadSavedLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.enabled === "boolean") toggleState.enabled = parsed.enabled;
+        if (typeof parsed.url === "string") toggleState.url = parsed.url;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          enabled: Boolean(toggleState.enabled),
+          url: toggleState.url
+        }));
+      } catch (e) {
+        // Ignore storage errors in restricted browsing modes
+      }
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
-      // Attach toggle and input listeners safely after DOM is ready
+      // Load saved toggle/link immediately so refresh keeps your state
+      loadSavedLocalState();
+
+      // Attach toggle, input, and live-save listeners safely after DOM is ready
       const switchBtn = document.getElementById("redirect-switch");
       const urlInput = document.getElementById("destination-url-input");
+      const saveLiveBtn = document.getElementById("save-live-btn");
 
       if (switchBtn) {
         switchBtn.addEventListener("click", () => {
@@ -84,15 +143,31 @@
         });
       }
 
+      if (saveLiveBtn) {
+        saveLiveBtn.addEventListener("click", () => {
+          pushConfigToGitHub();
+        });
+      }
+
       renderToggleUI();
       loadCurrentRemoteConfig();
     });
 
     async function loadCurrentRemoteConfig() {
+      // Only overwrite from remote config if user hasn't saved a local preference yet
+      if (loadSavedLocalState()) {
+        const urlInput = document.getElementById("destination-url-input");
+        if (urlInput && document.activeElement !== urlInput) {
+          urlInput.value = toggleState.url;
+        }
+        renderToggleUI();
+        return;
+      }
+
       const candidateUrls = [
-        `./config/redirect-config.js?v=${Date.now()}`,
-        `../config/redirect-config.js?v=${Date.now()}`,
-        `https://raw.githubusercontent.com/prajwalb986/browse/main/config/redirect-config.js?v=${Date.now()}`
+        `./${CONFIG_PATH}?v=${Date.now()}`,
+        `../${CONFIG_PATH}?v=${Date.now()}`,
+        `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/main/${CONFIG_PATH}?v=${Date.now()}`
       ];
 
       for (const endpoint of candidateUrls) {
@@ -107,10 +182,11 @@
             if (urlMatch && urlMatch[1]) {
               toggleState.url = urlMatch[1];
             }
+            saveLocalState();
             break;
           }
         } catch (e) {
-          // Ignore fetch errors when running locally or before config file exists
+          // Ignore fetch errors when config file does not exist yet
         }
       }
 
@@ -123,6 +199,7 @@
 
     function toggleEnabledState() {
       toggleState.enabled = !toggleState.enabled;
+      saveLocalState();
       renderToggleUI();
     }
 
@@ -130,7 +207,79 @@
       const urlInput = document.getElementById("destination-url-input");
       if (!urlInput) return;
       toggleState.url = urlInput.value.trim();
+      saveLocalState();
       renderToggleUI();
+    }
+
+    function buildConfigFileContent() {
+      const safeUrl = String(toggleState.url || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+      return [
+        "window.REMOTE_REDIRECT_CONFIG = {",
+        `  enabled: ${Boolean(toggleState.enabled)},`,
+        `  url: "${safeUrl}"`,
+        "};",
+        ""
+      ].join("\n");
+    }
+
+    async function pushConfigToGitHub() {
+      const statusEl = document.getElementById("save-status-msg");
+      const tokenInput = document.getElementById("gh-token-input");
+      const token = tokenInput ? tokenInput.value.trim() : "";
+
+      saveLocalState();
+
+      if (!token) {
+        if (statusEl) {
+          statusEl.textContent = "Saved in browser. Enter a GitHub token above to update live site config.";
+        }
+        return;
+      }
+
+      if (statusEl) statusEl.textContent = "Updating live config...";
+
+      const apiUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${CONFIG_PATH}`;
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json"
+      };
+
+      try {
+        let sha;
+        const existingRes = await fetch(`${apiUrl}?ref=main`, { headers });
+        if (existingRes.ok) {
+          const existingData = await existingRes.json();
+          sha = existingData.sha;
+        }
+
+        const contentBase64 = btoa(unescape(encodeURIComponent(buildConfigFileContent())));
+        const body = {
+          message: `Set redirect ${toggleState.enabled ? "ON" : "OFF"}`,
+          content: contentBase64,
+          branch: "main",
+          ...(sha ? { sha } : {})
+        };
+
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers,
+          body: JSON.stringify(body)
+        });
+
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(errData.message || `GitHub API error (${putRes.status})`);
+        }
+
+        if (statusEl) {
+          statusEl.textContent = "Live config updated! GitHub Pages will reflect shortly.";
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.textContent = `Could not push to GitHub: ${err.message}`;
+        }
+      }
     }
 
     function renderToggleUI() {
